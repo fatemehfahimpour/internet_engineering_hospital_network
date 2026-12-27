@@ -10,11 +10,68 @@ from pathlib import Path
 GNS3_HOST = "192.168.216.128"
 BASE_URL = f"http://{GNS3_HOST}/v3"
 
-token = getpass("Enter Token: ").strip()
+def authenticate():
+    print("=" * 45)
+    print("GNS3 Authentication")
+    print("=" * 45)
 
-headers = {
-    "Authorization": f"Bearer {token}"
-}
+    username = input("Username: ").strip()
+    password = getpass("Password: ")
+
+    url = f"{BASE_URL}/access/users/authenticate"
+
+    credentials = {
+        "username": username,
+        "password": password
+    }
+
+    print("\nAuthenticating...")
+
+    response = requests.post(
+        url,
+        json=credentials,
+        timeout=10,
+        allow_redirects=False
+    )
+
+    if response.status_code in (400, 401, 403):
+        raise SystemExit(
+            "Authentication failed. Check your username and password."
+        )
+
+    if response.status_code == 422:
+        raise SystemExit(
+            "Authentication request format is invalid. Check Swagger."
+        )
+
+    response.raise_for_status()
+
+    token = response.json().get("access_token")
+
+    if not token:
+        raise SystemExit("Access token not found!")
+
+    print("Authentication successful!")
+    print("Access token received successfully!")
+
+    return token
+
+
+# ==========================================
+# Authorization Headers
+# ==========================================
+try:
+
+    token = authenticate()
+
+    headers = {
+        "Authorization": f"Bearer {token}"
+    }
+
+except requests.exceptions.RequestException as e:
+
+    print("Authentication Error:", e)
+    raise SystemExit(1)
 
 
 def get_projects():
