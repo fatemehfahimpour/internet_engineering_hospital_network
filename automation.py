@@ -6,9 +6,9 @@ import base64
 from getpass import getpass
 from pathlib import Path
 
-
 GNS3_HOST = "192.168.216.128"
 BASE_URL = f"http://{GNS3_HOST}/v3"
+
 
 def authenticate():
     print("=" * 45)
@@ -95,14 +95,13 @@ def get_nodes(project_id):
 
 
 def connect_to_linux(host, port, setup_path="Linux-C"):
-
     print(f"\nConnecting to {host}:{port} ...")
 
     # Find setup script
     script_path = (
-        Path(__file__).resolve().parent
-        / setup_path
-        / "setup.sh"
+            Path(__file__).resolve().parent
+            / setup_path
+            / "setup.sh"
     )
 
     if not script_path.exists():
@@ -127,7 +126,6 @@ def connect_to_linux(host, port, setup_path="Linux-C"):
         tn.write(b"\r\n")
 
         prompt = re.compile(rb"localhost:[^\r\n]*#")
-
 
         index, match, output = tn.expect(
             [
@@ -254,12 +252,12 @@ try:
             port = node["console"]
 
             if host in (
-                None,
-                "",
-                "0.0.0.0",
-                "127.0.0.1",
-                "localhost",
-                "::"
+                    None,
+                    "",
+                    "0.0.0.0",
+                    "127.0.0.1",
+                    "localhost",
+                    "::"
             ):
                 host = GNS3_HOST
 
@@ -273,4 +271,3 @@ except requests.exceptions.RequestException as e:
 except Exception as e:
 
     print("Error:", e)
-

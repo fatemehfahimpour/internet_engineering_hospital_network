@@ -51,7 +51,7 @@ fi
 # Remove old internal default route if present
 if ip route show default | grep -q '^default via 10\.40\.0\.193 dev eth0'; then
 
-    ip route del default via 10.40.0.193 dev eth0
+    ip route del default via 10.40.0.193 dev eth0 # برای وصل شدن به اینترنت با استفاده از nat
 
 fi
 
