@@ -6,6 +6,22 @@ set -eu
 # Parent DNS Server
 # ==========================================
 
+# ============================================================
+# Configure and start OpenRC networking
+# ============================================================
+
+echo "Configuring networking..."
+
+mkdir -p /etc/network
+
+cat > /etc/network/interfaces <<'EOF'
+auto lo
+iface lo inet loopback
+EOF
+
+rc-service networking start
+
+echo "Networking started successfully."
 
 # ==========================================
 # STEP 1: Internal Network Configuration
@@ -13,7 +29,6 @@ set -eu
 #تنظیمات ip مورد نیاز برای c ...................................................
 echo "[1/5] Configuring internal network..."
 
-ip link set lo up
 ip link set eth0 up
 
 ip addr replace 10.40.0.194/29 dev eth0
@@ -114,7 +129,7 @@ trap 'rm -f "$tmp"' EXIT
 # تنظیمات اصلی bind ..................................................................
 cat > "$tmp" << 'EOF'
 options {
-    directory "/etc/bind";
+    directory "/var/bind";
 
     listen-on port 53 {
         127.0.0.1;
@@ -243,3 +258,23 @@ echo "OK: Parent DNS zone created and validated."
 echo "Zone: $zone_name"
 echo "File: $zone_file"
 echo "BIND has not been started yet."
+
+
+# ============================================================
+# Start BIND9
+# ============================================================
+
+printf '\n[7/8] Starting BIND9\n'
+
+named-checkconf -z /etc/bind/named.conf
+
+if rc-service named status >/dev/null 2>&1; then
+    rc-service named restart
+else
+    rc-service named start
+fi
+
+rc-service named status
+
+echo "OK: BIND9 is running."
+
