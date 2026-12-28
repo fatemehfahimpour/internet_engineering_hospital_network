@@ -225,6 +225,7 @@ $TTL 90
 
 ns1             IN      A       10.40.0.194
 center          IN      A       10.40.0.194
+hospital-a      IN      A       10.40.0.4
 
 ; ------------------------------------------------------------
 ; Service Aliases
@@ -232,6 +233,18 @@ center          IN      A       10.40.0.194
 
 dispatch    30  IN      CNAME   center.emergency.test.
 reports     30  IN      CNAME   dispatch.emergency.test.
+
+; ------------------------------------------------------------
+; Delegation - Hospital B
+; ------------------------------------------------------------
+
+hospital-b      IN      NS      ns1.hospital-b.emergency.test.
+
+; ------------------------------------------------------------
+; Glue Record
+; ------------------------------------------------------------
+
+ns1.hospital-b  IN      A       10.40.0.132
 
 EOF
 
