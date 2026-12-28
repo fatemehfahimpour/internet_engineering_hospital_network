@@ -170,4 +170,7 @@ if __name__ == "__main__":
     # if linux_name not in ("A", "B", "C"):
     #     print("Invalid Linux selection!")
     #
+    # main(linux_name='C')
     main(linux_name='B')
+    # main(linux_name='A')
+
