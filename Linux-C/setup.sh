@@ -10,7 +10,7 @@ set -eu
 # ==========================================
 # STEP 1: Internal Network Configuration
 # ==========================================
-
+#تنظیمات ip مورد نیاز برای c ...................................................
 echo "[1/5] Configuring internal network..."
 
 ip link set lo up
@@ -62,7 +62,7 @@ ip route show
 # ==========================================
 # STEP 3: Configure Alpine Repository
 # ==========================================
-
+# اماده سازی برای دانلود ....................................................................
 echo "[3/5] Configuring Alpine repository..."
 
 release=$(cut -d. -f1,2 /etc/alpine-release)
@@ -111,7 +111,7 @@ conf=/etc/bind/named.conf
 tmp=$(mktemp /etc/bind/named.conf.XXXXXX)
 
 trap 'rm -f "$tmp"' EXIT
-
+# تنظیمات اصلی bind ..................................................................
 cat > "$tmp" << 'EOF'
 options {
     directory "/etc/bind";
@@ -171,3 +171,75 @@ echo "Linux C Configuration Completed!"
 echo "Parent DNS configuration is valid."
 echo "BIND9 has not been started yet."
 echo "========================================"
+
+
+# ============================================================
+# Parent DNS Zone - emergency.test
+# ============================================================
+
+printf '\n[6/6] Creating parent DNS zone\n'
+
+zone_name="emergency.test"
+zone_file="/etc/bind/db.emergency.test"
+
+tmp_zone=$(mktemp /etc/bind/db.emergency.test.XXXXXX)
+
+trap 'rm -f "$tmp" "$tmp_zone"' EXIT
+# آماده سازی دیتابیس زون..................................................................
+cat > "$tmp_zone" <<'EOF'
+$ORIGIN emergency.test.
+$TTL 90
+
+@       IN      SOA     ns1.emergency.test. admin.emergency.test. (
+                        2026122801  ; Serial
+                        3600        ; Refresh
+                        600         ; Retry
+                        604800      ; Expire
+                        30          ; Negative Cache TTL
+)
+
+; ------------------------------------------------------------
+; Authoritative Name Server
+; ------------------------------------------------------------
+
+@               IN      NS      ns1.emergency.test.
+
+; ------------------------------------------------------------
+; Address Records
+; ------------------------------------------------------------
+
+ns1             IN      A       10.40.0.194
+center          IN      A       10.40.0.194
+
+; ------------------------------------------------------------
+; Service Aliases
+; ------------------------------------------------------------
+
+dispatch    30  IN      CNAME   center.emergency.test.
+reports     30  IN      CNAME   dispatch.emergency.test.
+
+EOF
+
+# Validate the temporary zone file
+echo "Validating zone: $zone_name"
+
+named-checkzone "$zone_name" "$tmp_zone"
+
+# Set file permissions
+chmod 644 "$tmp_zone"
+
+# Backup the existing zone file
+if [ -f "$zone_file" ] && [ ! -e "$zone_file.bak" ]; then
+    cp -p "$zone_file" "$zone_file.bak"
+fi
+
+# Install the validated zone file
+mv -f "$tmp_zone" "$zone_file"
+
+# Validate BIND configuration and load primary zones
+named-checkconf -z "$conf"
+
+echo "OK: Parent DNS zone created and validated."
+echo "Zone: $zone_name"
+echo "File: $zone_file"
+echo "BIND has not been started yet."
