@@ -11,13 +11,13 @@ BASE_URL = f"http://{GNS3_HOST}/v3"
 headers = {}
 
 
-def authenticate():
+def authenticate(username, password):
     print("=" * 45)
     print("GNS3 Authentication")
     print("=" * 45)
 
-    username = input("Username: ").strip()
-    password = getpass("Password: ")
+    # username = input("Username: ").strip()
+    # password = getpass("Password: ")
     url = f"{BASE_URL}/access/users/authenticate"
     credentials = {"username": username, "password": password}
 
@@ -120,7 +120,7 @@ def main(linux_name):
     node_name = f"Alpine-{setup_path}"
 
     try:
-        token = authenticate()
+        token = authenticate("admin", "admin")
         headers["Authorization"] = f"Bearer {token}"
         projects = get_projects()
         print("\nConnected to GNS3 successfully!")
@@ -170,7 +170,7 @@ if __name__ == "__main__":
     # if linux_name not in ("A", "B", "C"):
     #     print("Invalid Linux selection!")
     #
-    # main(linux_name='C')
+    main(linux_name='C')
     main(linux_name='B')
-    # main(linux_name='A')
+    main(linux_name='A')
 
