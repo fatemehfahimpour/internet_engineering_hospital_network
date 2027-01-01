@@ -5,6 +5,8 @@ import base64
 
 from getpass import getpass
 from pathlib import Path
+import io
+import tarfile
 
 GNS3_HOST = "192.168.216.128"
 BASE_URL = f"http://{GNS3_HOST}/v3"
@@ -102,7 +104,7 @@ def connect_to_linux(host, port, setup_path="Linux-C"):
         )
         tn.write((command + "\r\n").encode())
         index, match, output = tn.expect(
-            [re.compile(rb"__SETUP_EXIT__:(\d+)\r?\n")], timeout=180
+            [re.compile(rb"__SETUP_EXIT__:(\d+)\r?\n")], timeout=600
         )
         print(output.decode(errors="replace"))
         if index == -1:
@@ -113,6 +115,65 @@ def connect_to_linux(host, port, setup_path="Linux-C"):
             print("Configuration completed successfully!")
         else:
             print(f"Script failed with exit code: {exit_code}")
+
+        deploy_tcp(tn, prompt)
+
+
+def deploy_tcp(tn, prompt):
+    tcp_dir = Path(__file__).resolve().parent.parent / "TCP"
+
+    if not tcp_dir.is_dir():
+        print(f"TCP directory not found: {tcp_dir}")
+        return
+
+    print("\nPreparing TCP files...")
+
+    archive = io.BytesIO()
+
+    with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+        for item in tcp_dir.iterdir():
+            tar.add(item, arcname=item.name)
+
+    encoded = base64.b64encode(archive.getvalue()).decode("ascii")
+
+    tn.write(b"mkdir -p ~/TCP && : > /tmp/tcp.tar.gz.b64\r\n")
+    index, _, output = tn.expect([prompt], timeout=10)
+
+    if index == -1:
+        print("Cannot prepare TCP directory.")
+        return
+
+    print("Uploading TCP files...")
+
+    for i in range(0, len(encoded), 300):
+        chunk = encoded[i:i + 300]
+        tn.write(f"echo '{chunk}' >> /tmp/tcp.tar.gz.b64\r\n".encode())
+        index, _, _ = tn.expect([prompt], timeout=10)
+
+        if index == -1:
+            print("TCP upload timeout!")
+            return
+
+    command = (
+        "find ~/TCP -mindepth 1 -maxdepth 1 -exec rm -rf {} + && "
+        "base64 -d /tmp/tcp.tar.gz.b64 | tar -xzf - -C ~/TCP && "
+        "rm -f /tmp/tcp.tar.gz.b64 && "
+        "echo __TCP_DEPLOY_DONE__"
+    )
+
+    tn.write((command + "\r\n").encode())
+
+    index, _, output = tn.expect(
+        [re.compile(rb"__TCP_DEPLOY_DONE__")],
+        timeout=60
+    )
+
+    if index == -1:
+        print("TCP deployment failed!")
+        print(output.decode(errors="replace"))
+        return
+
+    print("TCP files deployed successfully!")
 
 
 def main(linux_name):
@@ -166,11 +227,7 @@ def main(linux_name):
 
 
 if __name__ == "__main__":
-    # linux_name = input("Which Linux do you want to set up (A/B/C)? ").strip().upper()
-    # if linux_name not in ("A", "B", "C"):
-    #     print("Invalid Linux selection!")
-    #
-    main(linux_name='C')
-    main(linux_name='B')
+    # main(linux_name='C')
+    # main(linux_name='B')
     main(linux_name='A')
 

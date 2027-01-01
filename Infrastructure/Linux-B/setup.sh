@@ -288,4 +288,11 @@ echo "DNS Server: ${LAN_IP}"
 echo "Backup Host: backup.${ZONE}"
 echo "================================================"
 
+echo "Installing Python 3..."
 
+if ! command -v python3 >/dev/null 2>&1; then
+    apk add python3
+fi
+
+echo "Python version:"
+python3 --version

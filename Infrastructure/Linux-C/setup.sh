@@ -291,3 +291,11 @@ rc-service named status
 
 echo "OK: BIND9 is running."
 
+echo "Installing Python 3..."
+
+if ! command -v python3 >/dev/null 2>&1; then
+    apk add python3
+fi
+
+echo "Python version:"
+python3 --version
