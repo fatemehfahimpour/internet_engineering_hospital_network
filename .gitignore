@@ -1,3 +1,4 @@
 videos
 *.zip
 *.gns3project
+.vscode
