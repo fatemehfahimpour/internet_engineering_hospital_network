@@ -228,6 +228,6 @@ def main(linux_name):
 
 if __name__ == "__main__":
     # main(linux_name='C')
-    # main(linux_name='B')
-    main(linux_name='A')
+    main(linux_name='B')
+    # main(linux_name='A')
 

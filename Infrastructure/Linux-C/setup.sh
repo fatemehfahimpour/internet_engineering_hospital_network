@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 
+CACHING_DNS="10.40.0.4"
+
 # ==========================================
 # Linux C - Command Center
 # Parent DNS Server
@@ -92,7 +94,7 @@ fi
 
 
 # ==========================================
-# STEP 4: Install BIND9 and DNS Tools
+# STEP 4: Install BIND9 and DNS Tools AND PYTHON
 # ==========================================
 
 echo "[4/5] Installing BIND9 and DNS tools..."
@@ -112,6 +114,14 @@ named -v
 echo "DIG Version:"
 dig -v
 
+echo "Installing Python 3..."
+
+if ! command -v python3 >/dev/null 2>&1; then
+    apk add python3
+fi
+
+echo "Python version:"
+python3 --version
 
 # ==========================================
 # STEP 5: Configure Parent DNS Server
@@ -291,11 +301,17 @@ rc-service named status
 
 echo "OK: BIND9 is running."
 
-echo "Installing Python 3..."
+# ============================================================
+# Configure Local DNS Resolver
+# ============================================================
 
-if ! command -v python3 >/dev/null 2>&1; then
-    apk add python3
+echo "Configuring local DNS resolver..."
+
+if [ -f /etc/resolv.conf ] && [ ! -e /etc/resolv.conf.bak ]; then
+    cp -p /etc/resolv.conf /etc/resolv.conf.bak
 fi
 
-echo "Python version:"
-python3 --version
+printf 'nameserver %s\n' "$CACHING_DNS" > /etc/resolv.conf
+
+echo "Local DNS resolver configured successfully."
+echo "Caching DNS Server: ${CACHING_DNS}"
